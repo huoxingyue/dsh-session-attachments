@@ -212,6 +212,7 @@ window.__ModuleLoader__.load({
 .dsa-error{margin:8px 12px;padding:8px 10px;border-radius:8px;color:var(--dsw-alias-state-error-primary);background:var(--dsw-alias-interactive-bg-hover);font-size:12px}
 .dsa-footer{padding:8px 12px;border-top:.5px solid var(--dsw-alias-border-l2);font-size:11px;color:var(--dsw-alias-label-caption,var(--dsw-alias-label-tertiary))}
 .dsa-icon{display:block;flex:none}
+.dsa-crash{padding:24px;color:var(--dsw-alias-label-primary);font-size:13px}.dsa-crash pre{white-space:pre-wrap;font-size:12px;color:var(--dsw-alias-label-secondary)}
 .dsa-page{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-base);font-size:14px;line-height:1.6}
 .dsa-page-scroll{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable}
 .dsa-page-content{max-width:1120px;margin:0 auto;padding:0 clamp(24px,4vw,48px) 56px}
@@ -328,7 +329,11 @@ window.__ModuleLoader__.load({
 
     function LibraryPage(props) {
       const t = translator(props.t)
-      const { sessionsStore, workspacesStore, goToSession, previewIn } = props
+      // Fall back when the slot did not pass the injected props, so the page still renders.
+      const sessionsStore = props.sessionsStore ?? EMPTY
+      const workspacesStore = props.workspacesStore ?? EMPTY
+      const goToSession = props.goToSession ?? (() => {})
+      const previewIn = props.previewIn ?? (() => {})
       const sessions = useSyncExternalStore(sessionsStore.subscribe, sessionsStore.getSnapshot)
       const workspaces = useSyncExternalStore(workspacesStore.subscribe, workspacesStore.getSnapshot)
       const [state, reload] = useList('', false)
@@ -429,10 +434,28 @@ window.__ModuleLoader__.load({
         toast && h('div', { className: 'dsa-toast', role: 'status' }, toast))
     }
 
+    // Show a crash inside the plugin instead of a blank page.
+    class Boundary extends React.Component {
+      constructor(props) { super(props); this.state = { error: null } }
+      static getDerivedStateFromError(error) { return { error } }
+      componentDidCatch(error, info) { console.error(`[${PLUGIN}]`, error, info?.componentStack) }
+      render() {
+        const { error } = this.state
+        if (!error) return this.props.children
+        return h('div', { className: 'dsa-crash', role: 'alert' },
+          h('strong', null, `${PLUGIN} 出错 / crashed`),
+          h('pre', null, String(error?.stack || error?.message || error).split('\n').slice(0, 8).join('\n')))
+      }
+    }
+    const guarded = (Comp) => function Guarded(props) { return h(Boundary, null, h(Comp, props)) }
+
     // ---------- Registration ----------
 
     const EMPTY = { getSnapshot: () => undefined, subscribe: () => () => {} }
-    const storeOf = (value) => (typeof value?.getSnapshot === 'function' && typeof value?.subscribe === 'function' ? value : EMPTY)
+    // Bind the methods: useSyncExternalStore calls them detached from their object.
+    const storeOf = (value) => (typeof value?.getSnapshot === 'function' && typeof value?.subscribe === 'function'
+      ? { getSnapshot: () => value.getSnapshot(), subscribe: (listener) => value.subscribe(listener) }
+      : EMPTY)
 
     return {
       inject: ['slots', 'locale'],
@@ -458,7 +481,7 @@ window.__ModuleLoader__.load({
             guide: [{ id: 'session', order: 40, title: () => t('guide.title'), description: () => t('guide.description'), icon: ClipIcon }],
           }), `${PLUGIN}: tab type`)
           ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register(
-            { name: 'sidebar.right.pane.tab', key: PLUGIN, locale: NS }, AttachmentsTab))
+            { name: 'sidebar.right.pane.tab', key: PLUGIN, locale: NS }, guarded(AttachmentsTab)))
         }
 
         const previewIn = (sessionId, address) => {
@@ -475,7 +498,7 @@ window.__ModuleLoader__.load({
             goToSession,
             previewIn: (sessionId, address) => { goToSession(sessionId); previewIn(sessionId, address) },
           }),
-        }, LibraryPage))
+        }, guarded(LibraryPage)))
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist', id: PANEL_ID, order: 25, locale: NS, label: () => t('panel'),
         }, ClipIcon))
