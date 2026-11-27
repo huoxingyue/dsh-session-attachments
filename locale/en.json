@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session attachments",
+    "description": "An Attachments tab in the right panel lists what you uploaded in this session; an Attachments page in the left sidebar lists uploads from every session. Click one to open it in the built-in previewer.",
+    "detail": "docs/DETAIL.md"
+  }
+}

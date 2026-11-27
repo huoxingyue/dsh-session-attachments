@@ -1,0 +1,4 @@
+- insert:
+    - id: session-attachments
+      name: dsh-session-attachments
+      config: {}
