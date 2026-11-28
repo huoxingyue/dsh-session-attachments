@@ -1,7 +1,6 @@
 {
   "meta": {
     "title": "Session attachments",
-    "description": "An Attachments tab in the right panel lists what you uploaded in this session; an Attachments page in the left sidebar lists uploads from every session. Click one to open it in the built-in previewer.",
-    "detail": "docs/DETAIL.md"
+    "description": "The Attachments tab in the right panel lists the images and files uploaded in this session. The Attachments page in the left sidebar lists uploads from every session by day, with search, filters, and sorting. Open one in the built-in previewer, or go back to its session with a note on which turn it is in."
   }
 }
