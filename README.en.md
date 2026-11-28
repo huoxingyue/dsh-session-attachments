@@ -1,185 +1,109 @@
-# Session attachments · dsh-session-attachments
+<h1 align="center">Session attachments · dsh-session-attachments</h1>
 
-[中文](README.md) | English
+<p align="center">Find and preview every image and file you uploaded in DeepSeek Harness, in one place</p>
 
-A [DeepSeek Harness](https://github.com/deepseek-ai) (DSH) plugin that lists the images and files you uploaded in your conversations, so you can find them, preview them, and go back to the session they came from.
+<p align="center">
+  <img src="https://img.shields.io/badge/DSH-%E2%89%A50.2.2-3964FE?style=flat-square" alt="DSH 0.2.2+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT"></a>
+</p>
 
-<!-- Screenshot pending: docs/screenshots/library.png -->
-![Attachments library](docs/screenshots/library.png)
+<p align="center"><a href="README.md">简体中文</a> | <b>English</b></p>
 
-## Why
+DSH keeps every screenshot and file you upload, but nothing in the app lists them. Finding an image you sent a few days ago means scrolling through old chats.
 
-DSH keeps your uploads, but nothing lists them.
+This plugin adds two entry points:
 
-| You want to | Without the plugin | With the plugin |
+| Entry | Where | Shows |
 |---|---|---|
-| Find a screenshot you sent days ago | Scroll old chats, or dig through unnamed files in `~/.dsh/attachments` | The **Attachments** page lists them by day, with search |
-| See what you uploaded in this session | Scroll the whole conversation | The **Attachments** tab shows them on one screen |
-| Look at an image at full size | Only the thumbnail in the message | Open it in the built-in previewer |
-| Know which session an image came from | Remember it yourself | Every item shows its session and turn |
+| **Attachments** page | Left sidebar of the main window | Uploads from every session |
+| **Attachments** tab | Right panel inside a session | Uploads from the current session |
 
-## Features
+## Highlights
 
-### Right panel: Attachments tab (this session)
-
-- Images on top as a thumbnail grid, files below as a list.
-- Each item shows its size, upload time, and turn.
-- Click one to open it in the built-in previewer.
-
-### Left sidebar: Attachments page (every session)
-
-- A table grouped by day: file name, session, upload time, size.
-- Search by file name or session title.
-- Filter by type: All / Images / Documents / Other.
-- Sort by most recent, by session, or by size.
-- **Preview** switches to that session and opens the file in the right panel.
-- **Go to session** opens the session and shows which turn the file is in.
-
-### Preview without using extra disk space
-
-The DSH previewer only opens files inside the workspace. When you open an attachment, the plugin places it under `.attachments/` in the workspace:
-
-- On macOS APFS volumes it makes a clone (copy-on-write), which uses no extra space.
-- Elsewhere it falls back to a plain copy.
-
-## When to use it
-
-- You often paste screenshots, mockups, or error images into chats and need them later.
-- One session has many uploads and you want to check what is there.
-- You work across several workspaces and sessions and want one place for every attachment.
-- You want to inspect an image at full size instead of the message thumbnail.
+- **No more scrolling**: uploads from all sessions, grouped by day. Search by file name or session title.
+- **Know where it came from**: each item shows its session and turn, with one click back to the session.
+- **See it full size**: opens in the DSH built-in previewer, nothing else to install.
+- **No extra disk space**: on macOS, previews use APFS clones instead of copies.
+- **Stays on your machine**: no network, no model calls, no changes to your attachments or session history.
+- **Works out of the box**: no settings, no build step, Chinese and English UI.
 
 ## Install
 
-### Requirements
-
-| Item | Requirement |
-|---|---|
-| DeepSeek Harness | 0.2.2 or later (tested on 0.2.2-rc.5) |
-| OS | macOS for clone previews; other systems work and copy files on preview |
-
-### From GitHub
+Requires DeepSeek Harness 0.2.2 or later (tested on 0.2.2-rc.5).
 
 ```text
-DSH left sidebar: Plugins
-└─ Install a third-party plugin
-   └─ Add plugin → Package name or address:
-      https://github.com/huoxingyue/dsh-session-attachments
+Left sidebar: Plugins → Install a third-party plugin → Add plugin
+└─ Package name or address:
+   https://github.com/huoxingyue/dsh-session-attachments
 ```
 
 Reload the page (`Cmd + R`) after installing.
 
-### From npm (once published)
+<details>
+<summary>Other ways to install</summary>
 
-Enter the package name in the same **Add plugin** dialog:
+In the same **Add plugin** dialog you can also enter:
 
-```text
-dsh-session-attachments
-```
+- the npm package name `dsh-session-attachments` (once published)
+- the full path of a local clone of this repository (for development)
 
-### From a local directory (development)
-
-```bash
-git clone https://github.com/huoxingyue/dsh-session-attachments.git
-```
-
-Enter the full path of the cloned directory in **Add plugin**. Reload the page after editing the code.
+</details>
 
 ## Usage
 
-### This session's attachments
+### 1. Attachments page: left sidebar of the main window
 
 ```text
-Right panel → new tab → Attachments
-└─ Click any image or file → it opens in the right panel
-```
-
-<!-- Screenshot pending: docs/screenshots/session-tab.png -->
-![Attachments tab](docs/screenshots/session-tab.png)
-
-### Find an attachment in the library
-
-```text
-Left sidebar: Attachments
+Left sidebar (next to Plugins and Artifacts) → Attachments
 ├─ Search box: file name or session title
-├─ Type buttons: All / Images / Documents / Other
-├─ Sort menu (top right)
-└─ Row actions:
-   ├─ Eye icon "Preview" → switch to the session and open the file
-   └─ Arrow icon "Go to session" → open the session
+├─ Type: All / Images / Documents / Other
+├─ Sort: Most recent / By session / By size
+└─ Row actions
+   ├─ Preview: switch to the session and open the file in the right panel
+   └─ Go to session: open the session, with a note on which turn the file is in
 ```
 
-<!-- Screenshot pending: docs/screenshots/preview.png -->
-![Previewing an attachment](docs/screenshots/preview.png)
+### 2. Attachments tab: right panel inside a session
 
-### Go back to the session
-
-After **Go to session**, a notice at the bottom says which turn the file is in. Use the chat's turn navigator to jump there. The notice closes after 8 seconds, or click × to close it.
-
-<!-- Screenshot pending: docs/screenshots/jump-notice.png -->
-![Notice after going to the session](docs/screenshots/jump-notice.png)
+```text
+Open a session → expand the right panel → New tab (+)
+└─ On the Start page, choose Attachments
+   ├─ Images on top, as a thumbnail grid
+   ├─ Files below, as a list
+   └─ Click any item to preview it in the right panel
+```
 
 ## Privacy and data
 
-The plugin only reads files on your machine. It does not go online, call a model, or send data anywhere.
+The plugin only touches these local locations:
 
 | Access | Location | Purpose |
 |---|---|---|
-| Read | Session logs under `~/.dsh/sessions/` | Find images and files in each user message |
+| Read | `~/.dsh/sessions/` | Find your uploads in session history |
 | Read | `~/.dsh/attachments/v1/` | Read attachment content for thumbnails |
-| Write | `.attachments/<session>/` in the current workspace | Place a clone (or copy) when you preview |
+| Write | `.attachments/` in the workspace | Place a clone for preview, since the DSH previewer only opens workspace files |
 
-It never deletes or changes your original attachments or session history.
-
-To keep `.attachments/` out of Git, add this line to the workspace `.gitignore`:
-
-```text
-.attachments/
-```
+To keep `.attachments/` out of Git, add `.attachments/` to the workspace `.gitignore`.
 
 ## Known limitations
 
-- Only lists files you uploaded, not files the agent produced.
-- **Go to session** opens the session but cannot scroll to the image. DSH does not expose a "go to turn" API to plugins yet, so the plugin shows the turn number instead.
-- Preview uses the DSH previewer, so it supports the formats that previewer supports.
-- Outside macOS APFS volumes, previewing copies the file and uses that much disk space.
-- Attachments from archived or deleted sessions are still listed, but **Preview** and **Go to session** are disabled.
+- Lists only files you uploaded, not files the agent produced.
+- **Go to session** opens the session and shows the turn number, but cannot scroll to the image. DSH does not expose a "go to turn" API to plugins yet.
+- Outside macOS APFS volumes, previewing copies the file.
+- Attachments from archived or deleted sessions are still listed, but cannot be previewed or opened in their session.
 
 ## Uninstall
 
 ```text
-DSH left sidebar: Plugins → Installed → Session attachments → Uninstall
+Left sidebar: Plugins → Installed → Session attachments → Uninstall
 ```
 
-The Attachments tab and page go away. Your original attachments are untouched. The `.attachments/` folders in your workspaces are not removed automatically; delete them by hand if you no longer need them.
+Your original attachments are untouched. The `.attachments/` folders in your workspaces are not removed automatically; delete them by hand if you no longer need them.
 
-## How it works (for developers)
+## Feedback
 
-```text
-dsh-session-attachments
-├─ index.js     Host side (Node): reads session logs and the attachment store, serves 3 routes
-├─ client.js    Client side (web): Attachments tab, Attachments page, jump notice
-├─ locale/      Plugin name and description (zh / en)
-└─ docs/        Screenshots
-```
-
-| Route | Purpose |
-|---|---|
-| `GET api/session-attachments.list` | List attachments; `?session=` limits it to one session |
-| `GET api/session-attachments.raw` | Return an attachment's bytes (for thumbnails) |
-| `POST api/session-attachments.open` | Clone the attachment into the workspace and return the preview path |
-
-- Session logs are multi-frame zstd-compressed JSONL. The plugin decompresses frame by frame and only parses a few event types such as `user/message`.
-- Results are cached by file size and modification time, so unchanged logs are not parsed again.
-- Routes go through DSH's own connection layer, on the same origin as the DSH page, and use DSH's authentication.
-
-## Feedback and contributing
-
-- Bugs and ideas: [GitHub Issues](https://github.com/huoxingyue/dsh-session-attachments/issues)
-- Release notes: [CHANGELOG.md](CHANGELOG.md)
+Report bugs and ideas in [Issues](https://github.com/huoxingyue/dsh-session-attachments/issues), with your DSH version and the steps you took. Release notes are in the [CHANGELOG](CHANGELOG.md).
 
 ## License
 
-[MIT](LICENSE)
-
-This is a community plugin and is not affiliated with DeepSeek.
+[MIT](LICENSE) © 2026 huoxingyue. This is a community plugin and is not affiliated with DeepSeek.
