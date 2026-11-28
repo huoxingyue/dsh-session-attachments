@@ -55,6 +55,9 @@ window.__ModuleLoader__.load({
       'open.failed': '打开失败：{message}',
       'footer': '点开时附件以克隆方式放到工作区 .attachments/ 下，不额外占用磁盘',
       'count': '{n} 个',
+      'jump.notice': '已打开「{title}」，这张图在第 {n} 轮',
+      'jump.hint': '点会话右侧的轮次导航即可跳过去',
+      'close': '关闭',
     }
     const en = {
       'tab.title': 'Attachments',
@@ -95,6 +98,9 @@ window.__ModuleLoader__.load({
       'open.failed': 'Could not open: {message}',
       'footer': 'Opening clones the attachment into .attachments/ in the workspace without using extra disk space',
       'count': '{n}',
+      'jump.notice': 'Opened “{title}”. This file is in turn {n}',
+      'jump.hint': 'Use the turn navigator on the right of the chat to jump there',
+      'close': 'Close',
     }
 
     const DOC_EXT = /\.(pdf|docx?|xlsx?|pptx?|csv|tsv|txt|md|json|html?|rtf|pages|numbers|key)$/i
@@ -172,6 +178,7 @@ window.__ModuleLoader__.load({
       refresh: 'M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3h-3',
       eye: 'M2.5 10s2.7-5.5 7.5-5.5 7.5 5.5 7.5 5.5-2.7 5.5-7.5 5.5S2.5 10 2.5 10ZM10 12.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5Z',
       jump: 'M11 3.5h5.5V9M16.5 3.5 9 11M14 12v3.5a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1H8',
+      close: 'M5.5 5.5l9 9M14.5 5.5l-9 9',
     }
 
     function Icon({ name, size = 16 }) {
@@ -240,6 +247,12 @@ window.__ModuleLoader__.load({
 .dsa-link:hover:not(:disabled){color:var(--dsw-alias-state-business-primary)}
 .dsa-link:disabled{cursor:default;color:var(--dsw-alias-label-tertiary)}
 .dsa-actions{display:flex;gap:2px}
+@keyframes dsa-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.dsa-notice{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:1000;display:flex;align-items:flex-start;gap:10px;max-width:min(480px,calc(100vw - 32px));padding:10px 12px 10px 14px;border-radius:10px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);border:.5px solid var(--dsw-alias-border-l2);box-shadow:0 6px 24px rgba(0,0,0,.14);font-size:13px;line-height:20px;animation:dsa-in .18s ease-out}
+.dsa-notice-main{min-width:0}
+.dsa-notice-main strong{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsa-notice-main span{color:var(--dsw-alias-label-secondary);font-size:12px}
+.dsa-notice .dsa-tool{flex:none;width:24px;height:24px}
 .dsa-toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);padding:8px 14px;border-radius:8px;background:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-base);font-size:13px}
 `
     /** Use the slot's bound translator when given; fall back to our own tables. */
@@ -368,7 +381,7 @@ window.__ModuleLoader__.load({
 
       const go = (item) => {
         if (!sessionReachable(item.sessionId, sessions, workspaces)) return setToast(t('session.gone'))
-        goToSession(item.sessionId)
+        goToSession(item.sessionId, { turn: item.turn || 1, title: titles.get(item.sessionId) ?? t('untitled') })
       }
       const preview = async (item) => {
         if (!item.available) return
@@ -434,6 +447,36 @@ window.__ModuleLoader__.load({
         toast && h('div', { className: 'dsa-toast', role: 'status' }, toast))
     }
 
+    // ---------- Jump notice: survives the switch from the library to the session ----------
+
+    function createNoticeStore() {
+      let value = null
+      const listeners = new Set()
+      return {
+        getSnapshot: () => value,
+        subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener) },
+        set: (next) => { value = next; for (const listener of listeners) listener() },
+      }
+    }
+
+    function JumpNotice(props) {
+      const t = translator(props.t)
+      const store = props.noticeStore ?? EMPTY
+      const notice = useSyncExternalStore(store.subscribe, store.getSnapshot)
+      useEffect(() => {
+        if (!notice) return undefined
+        const timer = setTimeout(() => store.set?.(null), 8000)
+        return () => clearTimeout(timer)
+      }, [notice])
+      if (!notice) return null
+      return h('div', { key: notice.seq, className: 'dsa-notice', role: 'status' },
+        h(Icon, { name: 'clip', size: 16 }),
+        h('div', { className: 'dsa-notice-main' },
+          h('strong', null, t('jump.notice', { title: notice.title, n: notice.turn })),
+          h('span', null, t('jump.hint'))),
+        h(ToolButton, { icon: 'close', label: t('close'), onClick: () => store.set?.(null) }))
+    }
+
     // Show a crash inside the plugin instead of a blank page.
     class Boundary extends React.Component {
       constructor(props) { super(props); this.state = { error: null } }
@@ -488,7 +531,16 @@ window.__ModuleLoader__.load({
           const sidebar = ctx.get('sidebarRight')
           if (typeof sidebar?.openResourceIn === 'function') sidebar.openResourceIn(sessionId, address)
         }
-        const goToSession = (sessionId) => ctx.get('uiWorkspace')?.openSession?.(sessionId)
+        const notices = createNoticeStore()
+        let noticeSeq = 0
+        const goToSession = (sessionId, hint) => {
+          ctx.get('uiWorkspace')?.openSession?.(sessionId)
+          if (hint) notices.set({ ...hint, sessionId, seq: ++noticeSeq })
+        }
+        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+          name: 'shell.overlay', id: `${PLUGIN}.notice`, locale: NS,
+          inject: () => ({ noticeStore: notices }),
+        }, guarded(JumpNotice)))
 
         ctx.slots.inject('main', () => ctx.slots.register({
           name: 'main', key: PANEL_ID, locale: NS,
