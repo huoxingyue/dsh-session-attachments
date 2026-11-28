@@ -43,6 +43,9 @@
     "node": ">=24",
     "dsh": ">=0.2.2-0"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
