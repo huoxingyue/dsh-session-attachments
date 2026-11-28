@@ -54,10 +54,10 @@ In the same **Add plugin** dialog you can also enter:
 ### 1. Attachments page: left sidebar of the main window
 
 ```text
-Left sidebar (next to Plugins and Artifacts) → Attachments
+Left sidebar (below Plugins) → Attachments
 ├─ Search box: file name or session title
 ├─ Type: All / Images / Documents / Other
-├─ Sort: Most recent / By session / By size
+├─ Sort: Newest / By session / By size
 └─ Row actions
    ├─ Preview: switch to the session and open the file in the right panel
    └─ Go to session: open the session, with a note on which turn the file is in
