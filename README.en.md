@@ -1,109 +1,87 @@
-<h1 align="center">Session attachments · dsh-session-attachments</h1>
+# Session attachments dsh-session-attachments
 
-<p align="center">Find and preview every image and file you uploaded in DeepSeek Harness, in one place</p>
+[简体中文](README.md) | English
 
-<p align="center">
-  <img src="https://img.shields.io/badge/DSH-%E2%89%A50.2.2-3964FE?style=flat-square" alt="DSH 0.2.2+">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT"></a>
-</p>
+Find every screenshot and file you have sent in DeepSeek Harness, in one click.
 
-<p align="center"><a href="README.md">简体中文</a> | <b>English</b></p>
+## Sound familiar?
 
-DSH keeps every screenshot and file you upload, but nothing in the app lists them. Finding an image you sent a few days ago means scrolling through old chats.
+- You sent the AI a screenshot last week and want to look at it again, but the only way is scrolling up through old chats.
+- You uploaded a dozen images in one session and want to check which ones.
+- You remember sending a file, but not which session it was in.
+- The image in the message is too small to read.
 
-This plugin adds two entry points:
+## What you get
 
-| Entry | Where | Shows |
-|---|---|---|
-| **Attachments** page | Left sidebar of the main window | Uploads from every session |
-| **Attachments** tab | Right panel inside a session | Uploads from the current session |
+| You want to | Do this |
+|---|---|
+| Find an image or file you sent before | Click **Attachments** in the left sidebar, browse by date or search |
+| See what this session has | Open **Attachments** in the session's right panel |
+| See an image in detail | Click it to open it full size |
+| Go back to where you sent it | Click **Go to session**; a note tells you which turn it is in |
 
-## Highlights
+No setup. Install, reload the page, and it works.
 
-- **No more scrolling**: uploads from all sessions, grouped by day. Search by file name or session title.
-- **Know where it came from**: each item shows its session and turn, with one click back to the session.
-- **See it full size**: opens in the DSH built-in previewer, nothing else to install.
-- **No extra disk space**: on macOS, previews use APFS clones instead of copies.
-- **Stays on your machine**: no network, no model calls, no changes to your attachments or session history.
-- **Works out of the box**: no settings, no build step, Chinese and English UI.
+## How to use it
+
+### 1. Find past attachments: the Attachments page
+
+1. In the left sidebar of the main window, click **Attachments** (below Artifacts).
+2. Attachments from every session are listed by day, newest first.
+3. To find one fast, type a file name or session title in the search box, or click **Images** or **Documents** to see one type.
+4. Each row has two buttons on the right:
+   - **Preview** opens the session and shows the file in the right panel.
+   - **Go to session** opens the session, and a note at the bottom tells you which turn the file is in. Use the session's turn navigator to get there.
+
+### 2. See this session's attachments: the Attachments tab
+
+1. Open a session and expand the right panel.
+2. Click **+** to open a new tab, then choose **Attachments**.
+3. Images are shown as thumbnails on top, files as a list below, each marked with its turn.
+4. Click any item to open it in the right panel.
 
 ## Install
 
-Requires DeepSeek Harness 0.2.2 or later (tested on 0.2.2-rc.5).
+1. In the left sidebar, click **Plugins**, then **Install a third-party plugin**.
+2. Paste this into **Package name or address**: `https://github.com/huoxingyue/dsh-session-attachments`
+3. Confirm, then reload the page (`Cmd + R`).
 
-```text
-Left sidebar: Plugins → Install a third-party plugin → Add plugin
-└─ Package name or address:
-   https://github.com/huoxingyue/dsh-session-attachments
-```
+Requires DeepSeek Harness 0.2.2 or later.
 
-Reload the page (`Cmd + R`) after installing.
+## FAQ
 
-<details>
-<summary>Other ways to install</summary>
+### 1. Does it upload my files anywhere?
 
-In the same **Add plugin** dialog you can also enter:
+No. The plugin runs only on your computer. It does not go online and does not send your attachments to the AI.
 
-- the npm package name `dsh-session-attachments` (once published)
-- the full path of a local clone of this repository (for development)
+### 2. Does it use extra disk space?
 
-</details>
+Barely, on a Mac.
 
-## Usage
+When you preview a file, the plugin puts it in a `.attachments` folder in the current workspace. On a Mac this does not copy the file's contents, so it takes almost no space. On other systems it makes a copy.
 
-### 1. Attachments page: left sidebar of the main window
+### 3. Why doesn't Go to session stop right at the image?
 
-```text
-Left sidebar (below Plugins) → Attachments
-├─ Search box: file name or session title
-├─ Type: All / Images / Documents / Other
-├─ Sort: Newest / By session / By size
-└─ Row actions
-   ├─ Preview: switch to the session and open the file in the right panel
-   └─ Go to session: open the session, with a note on which turn the file is in
-```
+DSH does not yet let plugins control where a session scrolls. So the plugin tells you the turn number, and one click on the turn navigator takes you there.
 
-### 2. Attachments tab: right panel inside a session
+### 4. Are files the AI created listed?
 
-```text
-Open a session → expand the right panel → New tab (+)
-└─ On the Start page, choose Attachments
-   ├─ Images on top, as a thumbnail grid
-   ├─ Files below, as a list
-   └─ Click any item to preview it in the right panel
-```
+No. Only images and files you uploaded yourself.
 
-## Privacy and data
+### 5. What about sessions I deleted?
 
-The plugin only touches these local locations:
+Their attachments are still listed, but you cannot preview them or go back to the session.
 
-| Access | Location | Purpose |
-|---|---|---|
-| Read | `~/.dsh/sessions/` | Find your uploads in session history |
-| Read | `~/.dsh/attachments/v1/` | Read attachment content for thumbnails |
-| Write | `.attachments/` in the workspace | Place a clone for preview, since the DSH previewer only opens workspace files |
+### 6. How do I uninstall it?
 
-To keep `.attachments/` out of Git, add `.attachments/` to the workspace `.gitignore`.
+Left sidebar: **Plugins** → **Installed** → **Session attachments** → **Uninstall**.
 
-## Known limitations
-
-- Lists only files you uploaded, not files the agent produced.
-- **Go to session** opens the session and shows the turn number, but cannot scroll to the image. DSH does not expose a "go to turn" API to plugins yet.
-- Outside macOS APFS volumes, previewing copies the file.
-- Attachments from archived or deleted sessions are still listed, but cannot be previewed or opened in their session.
-
-## Uninstall
-
-```text
-Left sidebar: Plugins → Installed → Session attachments → Uninstall
-```
-
-Your original attachments are untouched. The `.attachments/` folders in your workspaces are not removed automatically; delete them by hand if you no longer need them.
+Your uploaded attachments are not affected. The `.attachments` folders in your workspaces stay; delete them by hand if you don't need them.
 
 ## Feedback
 
-Report bugs and ideas in [Issues](https://github.com/huoxingyue/dsh-session-attachments/issues), with your DSH version and the steps you took. Release notes are in the [CHANGELOG](CHANGELOG.md).
+Found a problem or have an idea? Open an [issue](https://github.com/huoxingyue/dsh-session-attachments/issues). Release notes are in the [CHANGELOG](CHANGELOG.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 huoxingyue. This is a community plugin and is not affiliated with DeepSeek.
+[MIT](LICENSE) © 2026 huoxingyue. A personal project, not affiliated with DeepSeek.
