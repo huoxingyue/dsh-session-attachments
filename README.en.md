@@ -43,7 +43,7 @@ No setup. Install, reload the page, and it works.
 ## Install
 
 1. In the left sidebar, click **Plugins**, then **Install a third-party plugin**.
-2. Paste this into **Package name or address**: `https://github.com/huoxingyue/dsh-session-attachments`
+2. Paste `dsh-session-attachments` into **Package name or address**, or the full URL `https://github.com/huoxingyue/dsh-session-attachments`
 3. Confirm, then reload the page (`Cmd + R`).
 
 Requires DeepSeek Harness 0.2.2 or later.

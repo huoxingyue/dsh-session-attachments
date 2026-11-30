@@ -43,7 +43,7 @@
 ## 安装
 
 1. 在左侧栏点「插件」，再点「安装第三方插件」。
-2. 在「包名或地址」里粘贴：`https://github.com/huoxingyue/dsh-session-attachments`
+2. 在「包名或地址」里粘贴 `dsh-session-attachments`，也可以用完整地址 `https://github.com/huoxingyue/dsh-session-attachments`。
 3. 确认安装，完成后刷新页面（`Cmd + R`）。
 
 需要 DeepSeek Harness 0.2.2 或更新版本。
