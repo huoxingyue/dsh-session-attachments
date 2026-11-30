@@ -52,6 +52,7 @@ window.__ModuleLoader__.load({
       'yesterday': '昨天',
       'untitled': '未命名会话',
       'session.gone': '会话已不可用',
+      'session.gone.hint': '会话已不可用，刷新页面可恢复',
       'open.failed': '打开失败：{message}',
       'footer': '点开时附件以克隆方式放到工作区 .attachments/ 下，不额外占用磁盘',
       'count': '{n} 个',
@@ -95,6 +96,7 @@ window.__ModuleLoader__.load({
       'yesterday': 'Yesterday',
       'untitled': 'Untitled session',
       'session.gone': 'Session unavailable',
+      'session.gone.hint': 'Session unavailable — refresh the page to restore it',
       'open.failed': 'Could not open: {message}',
       'footer': 'Opening clones the attachment into .attachments/ in the workspace without using extra disk space',
       'count': '{n}',
@@ -334,17 +336,23 @@ window.__ModuleLoader__.load({
     }
     // ---------- Left-sidebar page: every session ----------
 
+    function listedSessions(sessions) {
+      if (Array.isArray(sessions?.ids)) return sessions.ids
+      return (sessions?.items ?? []).map((item) => item.sessionId)
+    }
+
     function sessionReachable(id, sessions, workspaces) {
-      if (!sessions || !Array.isArray(sessions.ids)) return true
+      const listed = listedSessions(sessions)
+      if (listed.length === 0) return true
       if (workspaces?.archivedSessionIds?.includes(id)) return false
-      return sessions.ids.includes(id)
+      return listed.includes(id)
     }
 
     function LibraryPage(props) {
       const t = translator(props.t)
       // Fall back when the slot did not pass the injected props, so the page still renders.
-      const sessionsStore = props.sessionsStore ?? EMPTY
-      const workspacesStore = props.workspacesStore ?? EMPTY
+      const sessionsStore = storeOf(props.sessionsStore)
+      const workspacesStore = storeOf(props.workspacesStore)
       const goToSession = props.goToSession ?? (() => {})
       const previewIn = props.previewIn ?? (() => {})
       const sessions = useSyncExternalStore(sessionsStore.subscribe, sessionsStore.getSnapshot)
@@ -380,12 +388,12 @@ window.__ModuleLoader__.load({
       }, [state.data, query, filter, sort, titles])
 
       const go = (item) => {
-        if (!sessionReachable(item.sessionId, sessions, workspaces)) return setToast(t('session.gone'))
+        if (!sessionReachable(item.sessionId, sessions, workspaces)) return setToast(t('session.gone.hint'))
         goToSession(item.sessionId, { turn: item.turn || 1, title: titles.get(item.sessionId) ?? t('untitled') })
       }
       const preview = async (item) => {
         if (!item.available) return
-        if (!sessionReachable(item.sessionId, sessions, workspaces)) return setToast(t('session.gone'))
+        if (!sessionReachable(item.sessionId, sessions, workspaces)) return setToast(t('session.gone.hint'))
         try {
           const address = await cloneAddress(item.sessionId, item.key)
           previewIn(item.sessionId, address)
@@ -409,7 +417,7 @@ window.__ModuleLoader__.load({
               ? h('img', { className: 'dsa-mini', src: rawUrl(item.sessionId, item.key), alt: '', loading: 'lazy' })
               : h('div', { className: 'dsa-file-icon' }, h(Icon, { name: category(item) === 'image' ? 'image' : category(item) === 'doc' ? 'doc' : 'other', size: 18 })),
             h('span', { className: 'dsa-name', title: item.available ? item.name : t('gone') }, item.name))),
-          h('td', null, h('button', { type: 'button', className: 'dsa-link', disabled: !reachable, title: reachable ? t('goto') : t('session.gone'), onClick: () => go(item) }, titles.get(item.sessionId) ?? t('untitled'))),
+          h('td', null, h('button', { type: 'button', className: 'dsa-link', disabled: !reachable, title: reachable ? t('goto') : t('session.gone.hint'), onClick: () => go(item) }, titles.get(item.sessionId) ?? t('untitled'))),
           h('td', null, `${dayKey(item.time).slice(5)} ${clock(item.time)}`),
           h('td', null, formatSize(item.bytes)),
           h('td', null, h('div', { className: 'dsa-actions' },
