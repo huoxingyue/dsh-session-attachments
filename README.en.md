@@ -72,7 +72,11 @@ No. Only images and files you uploaded yourself.
 
 Their attachments are still listed, but you cannot preview them or go back to the session.
 
-### 6. How do I uninstall it?
+### 6. Why do HTML and SVG files download instead of opening?
+
+Both formats can carry scripts, and rendering them inside the app would let someone else's code run with your app's privileges. Only passive media — images, audio, video, PDF and plain text — is previewed; everything else is downloaded.
+
+### 7. How do I uninstall it?
 
 Left sidebar: **Plugins** → **Installed** → **Session attachments** → **Uninstall**.
 

@@ -8,6 +8,7 @@ import { stripTypeScriptTypes } from 'node:module'
 import vm from 'node:vm'
 
 const PKG = '/Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-api-session-controller/src/client/'
+const EXTRACTED = '/tmp/dsh-src/dsh-api-session-controller/lib/types/client/'
 const CLIENT = new URL('../client.js', import.meta.url)
 
 class Notifier {
@@ -23,9 +24,21 @@ const context = vm.createContext({
   isRemoteFailure: () => false,
   assertNever: value => { throw new Error('Unexpected ' + value) },
 })
-const load = (rel) => stripTypeScriptTypes(fs.readFileSync(PKG + rel, 'utf8'), { mode: 'transform' })
-  .replace(/^import\s[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
-  .replace(/^export\s/gm, '')
+// Sources live inside the .app (asar) or an extracted copy under /tmp; skip when
+// neither is readable instead of failing a machine-dependent test.
+const readIf = (path) => { try { return fs.readFileSync(path, 'utf8') } catch { return null } }
+const root = [PKG, EXTRACTED].find((dir) => readIf(dir + 'ordered-baseline.ts') || readIf(dir + 'ordered-baseline.js'))
+if (!root) {
+  console.log('SKIP: DSH session-controller sources not readable; run inside the app or after extracting the asar')
+  process.exit(0)
+}
+const ext = readIf(root + 'ordered-baseline.ts') ? '.ts' : '.js'
+const load = (rel) => {
+  const code = readIf(root + rel.replace(/\.ts$/, ext))
+  assert.ok(code, `missing source: ${rel}`)
+  const js = ext === '.ts' ? stripTypeScriptTypes(code, { mode: 'transform' }) : code
+  return js.replace(/^import\s[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '').replace(/^export\s/gm, '')
+}
 vm.runInContext(load('ordered-baseline.ts'), context)
 vm.runInContext(load('sessions/manager.ts') + '\nthis.Manager = SessionManager;', context)
 

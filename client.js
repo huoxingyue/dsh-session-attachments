@@ -14,6 +14,7 @@ window.__ModuleLoader__.load({
     const LIST = 'api/session-attachments.list'
     const RAW = 'api/session-attachments.raw'
     const OPEN = 'api/session-attachments.open'
+    const DOWNLOAD = 'api/session-attachments.download'
     const POLL_MS = 5000
 
     const zh = {
@@ -33,6 +34,7 @@ window.__ModuleLoader__.load({
       'turn': '第 {n} 轮',
       'gone': '原文件已不在',
       'preview': '预览',
+      'download': '下载',
       'goto': '跳回原会话',
       'refresh': '刷新',
       'search': '搜索文件名或会话',
@@ -54,6 +56,7 @@ window.__ModuleLoader__.load({
       'session.gone': '会话已不可用',
       'session.gone.hint': '会话已不可用，刷新页面可恢复',
       'open.failed': '打开失败：{message}',
+      'open.unsafe': '{name} 可以在应用外打开，已改为下载',
       'footer': '点开时附件以克隆方式放到工作区 .attachments/ 下，不额外占用磁盘',
       'count': '{n} 个',
       'jump.notice': '已打开「{title}」，这张图在第 {n} 轮',
@@ -77,6 +80,7 @@ window.__ModuleLoader__.load({
       'turn': 'Turn {n}',
       'gone': 'The stored file is gone',
       'preview': 'Preview',
+      'download': 'Download',
       'goto': 'Go to session',
       'refresh': 'Refresh',
       'search': 'Search file or session',
@@ -98,6 +102,7 @@ window.__ModuleLoader__.load({
       'session.gone': 'Session unavailable',
       'session.gone.hint': 'Session unavailable — refresh the page to restore it',
       'open.failed': 'Could not open: {message}',
+      'open.unsafe': '{name} is active content, so it was downloaded instead',
       'footer': 'Opening clones the attachment into .attachments/ in the workspace without using extra disk space',
       'count': '{n}',
       'jump.notice': 'Opened “{title}”. This file is in turn {n}',
@@ -154,6 +159,37 @@ window.__ModuleLoader__.load({
       return fileAddress(sessionId, body.path)
     }
 
+    // HTML, SVG and other active content must not be rendered from the app origin:
+    // a preview runs its scripts with the app's own privileges. Those files are
+    // downloaded instead; only passive media is handed to the previewer.
+    const PREVIEWABLE = new Set([
+      'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'avif', 'ico', 'apng',
+      'mp4', 'webm', 'mov', 'm4v', 'mp3', 'wav', 'm4a', 'ogg', 'oga', 'flac',
+      'pdf', 'txt', 'md', 'markdown', 'log', 'csv', 'tsv', 'json', 'yaml', 'yml',
+    ])
+
+    function isPreviewSafe(item) {
+      const type = String(item?.mediaType || '').toLowerCase()
+      if (type === 'image/svg+xml') return false
+      if (type.startsWith('image/') || type.startsWith('video/') || type.startsWith('audio/')) return true
+      const name = String(item?.name || '')
+      const dot = name.lastIndexOf('.')
+      if (dot < 0) return false
+      return PREVIEWABLE.has(name.slice(dot + 1).toLowerCase())
+    }
+
+    /** Save the original bytes through the Host instead of rendering them here. */
+    function downloadItem(sessionId, item) {
+      const query = new URLSearchParams({ session: item.sessionId || sessionId || '', key: item.key })
+      const anchor = document.createElement('a')
+      anchor.href = `${DOWNLOAD}?${query}`
+      anchor.download = item.name || 'attachment'
+      anchor.rel = 'noopener'
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+    }
+
     function useList(sessionId, poll) {
       const [state, setState] = useState({ status: 'loading', data: null, error: '' })
       const load = useCallback(() => {
@@ -181,6 +217,7 @@ window.__ModuleLoader__.load({
       eye: 'M2.5 10s2.7-5.5 7.5-5.5 7.5 5.5 7.5 5.5-2.7 5.5-7.5 5.5S2.5 10 2.5 10ZM10 12.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5Z',
       jump: 'M11 3.5h5.5V9M16.5 3.5 9 11M14 12v3.5a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1H8',
       close: 'M5.5 5.5l9 9M14.5 5.5l-9 9',
+      download: 'M10 3v9.5M6 9l4 4 4-4M4 16.5h12',
     }
 
     function Icon({ name, size = 16 }) {
@@ -282,6 +319,7 @@ window.__ModuleLoader__.load({
       const open = useCallback(async (item) => {
         if (!item.available) return
         setError('')
+        if (!isPreviewSafe(item)) { downloadItem(sessionId, item); return }
         try {
           const address = await cloneAddress(sessionId, item.key)
           const tab = info?.tab
@@ -394,6 +432,7 @@ window.__ModuleLoader__.load({
       const preview = async (item) => {
         if (!item.available) return
         if (!sessionReachable(item.sessionId, sessions, workspaces)) return setToast(t('session.gone.hint'))
+        if (!isPreviewSafe(item)) { downloadItem(item.sessionId, item); return setToast(t('open.unsafe', { name: item.name })) }
         try {
           const address = await cloneAddress(item.sessionId, item.key)
           previewIn(item.sessionId, address)
@@ -421,7 +460,12 @@ window.__ModuleLoader__.load({
           h('td', null, `${dayKey(item.time).slice(5)} ${clock(item.time)}`),
           h('td', null, formatSize(item.bytes)),
           h('td', null, h('div', { className: 'dsa-actions' },
-            h(ToolButton, { icon: 'eye', label: t('preview'), onClick: () => preview(item), disabled: !item.available || !reachable }),
+            h(ToolButton, {
+              icon: isPreviewSafe(item) ? 'eye' : 'download',
+              label: isPreviewSafe(item) ? t('preview') : t('download'),
+              onClick: () => preview(item),
+              disabled: !item.available || !reachable,
+            }),
             h(ToolButton, { icon: 'jump', label: t('goto'), onClick: () => go(item), disabled: !reachable })))))
       }
 
@@ -510,6 +554,8 @@ window.__ModuleLoader__.load({
 
     return {
       inject: ['slots', 'locale'],
+      // Exposed for the tests: which items may be rendered by the previewer.
+      internals: { isPreviewSafe, PREVIEWABLE },
       apply(ctx) {
         ctx.effect(() => {
           const tag = document.createElement('style')

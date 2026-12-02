@@ -13,6 +13,7 @@ const PLUGIN = 'dsh-session-attachments'
 const LIST_PATH = '/api/session-attachments.list'
 const RAW_PATH = '/api/session-attachments.raw'
 const OPEN_PATH = '/api/session-attachments.open'
+const DOWNLOAD_PATH = '/api/session-attachments.download'
 const CLONE_DIR = '.attachments'
 const ZSTD_MAGIC = 0xfd2fb528
 const SHA = /^[0-9a-f]{64}$/
@@ -197,6 +198,16 @@ function findItem(sessionId, key) {
 
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 
+/**
+ * Active content (HTML, SVG, scripts) must never be rendered from this origin, so
+ * those files are served as downloads with a neutral content type.
+ */
+function contentDisposition(name) {
+  const fallback = name.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_').slice(0, 150) || 'download'
+  const encoded = encodeURIComponent(name).replace(/'/g, '%27')
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`
+}
+
 function registerRoutes(routes) {
   routes.register({
     path: LIST_PATH,
@@ -259,6 +270,28 @@ function registerRoutes(routes) {
       return json({ path: target, relative: relative(session.cwd, target), how })
     },
   })
+  routes.register({
+    path: DOWNLOAD_PATH,
+    methods: ['GET'],
+    requestBody: 'buffered',
+    fetch: async (request) => {
+      const params = new URL(request.url).searchParams
+      const sessionId = params.get('session') ?? ''
+      if (!SESSION_ID.test(sessionId)) return json({ error: 'bad session' }, 400)
+      const found = findItem(sessionId, params.get('key') ?? '')
+      if (!found) return json({ error: 'not found' }, 404)
+      const path = storedPath(found.item)
+      if (!existsSync(path)) return json({ error: 'gone' }, 404)
+      return new Response(readFileSync(path), {
+        headers: {
+          'content-type': 'application/octet-stream',
+          'content-disposition': contentDisposition(displayName(found.item)),
+          'x-content-type-options': 'nosniff',
+          'cache-control': 'no-store',
+        },
+      })
+    },
+  })
 }
 
 const ROUTES_RETRY_MS = 100
@@ -292,4 +325,4 @@ export function apply(ctx) {
 }
 
 // Exposed for the test script.
-export const internal = { parseSession, allSessions, storedPath, displayName, zstdFrames }
+export const internal = { parseSession, allSessions, storedPath, displayName, zstdFrames, contentDisposition }

@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-attachments",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DeepSeek Harness plugin: see and preview the files and images you uploaded, per session and across sessions.",
   "license": "MIT",
   "author": "huoxingyue",
